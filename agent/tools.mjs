@@ -3,8 +3,11 @@
 //  lookup_uta(question)  -> POST ${BLAZE_API_URL}/retrieve; returns UTA page chunks for the model to answer from.
 //  look_at_caller(question) -> grabs the caller's latest camera frame and asks Gemini Flash about it.
 //
-// The Node Gemini Live plugin does not forward video to the model, so the camera path is a tool:
-// CallerCamera subscribes to the caller's video track, keeps the newest frame, and encodes it as JPEG on demand.
+// Live video: the Node Gemini Live plugin leaves pushVideo() empty, so CallerCamera streams frames itself.
+// It subscribes to the caller's video track, keeps the newest frame, and about once a second sends a small JPEG
+// into the realtime session as a realtime_input mediaChunk, which the plugin forwards to Gemini Live. Frames that
+// barely changed are skipped (a keepalive still goes every few seconds), so a static scene costs little.
+// look_at_caller stays as a deliberate second look through a separate vision model.
 
 import { llm } from '@livekit/agents';
 import { RoomEvent, TrackKind, VideoBufferType, VideoStream } from '@livekit/rtc-node';
@@ -50,6 +53,31 @@ export class CallerCamera {
 
   stopReader() { try { this.reader?.cancel(); } catch { /* already closed */ } this.reader = null; }
 
+  /**
+   * Stream the camera into Gemini Live. `getSession` returns the plugin's RealtimeSession (or undefined before the
+   * voice session is up). Frames go as JPEG mediaChunks; near-identical frames are skipped, with a keepalive frame
+   * at most every `keepaliveMs`.
+   */
+  stream(getSession, { intervalMs = Number(process.env.VIDEO_INTERVAL_MS) || 1000, maxWidth = Number(process.env.VIDEO_MAX_WIDTH) || 512,
+                       keepaliveMs = 5000, changeThreshold = 6 } = {}) {
+    this.stopStream();
+    let lastSmall = null, lastSentAt = 0, sent = 0;
+    this.streamTimer = setInterval(() => {
+      const rt = getSession();
+      if (!rt?.sendClientEvent || !this.latest || Date.now() - this.latest.at > 4000) return;
+      const small = downscale(this.latest.frame.convert(VideoBufferType.RGBA), maxWidth);
+      const now = Date.now();
+      const changed = !lastSmall || meanAbsDiff(small.data, lastSmall.data) > changeThreshold;
+      if (!changed && now - lastSentAt < keepaliveMs) return;
+      lastSmall = small; lastSentAt = now;
+      const { data } = encodeJpeg(small, 60);
+      rt.sendClientEvent({ type: 'realtime_input', value: { mediaChunks: [{ mimeType: 'image/jpeg', data: data.toString('base64') }] } });
+      if (++sent % 30 === 1) console.log(`[camera] streamed ${sent} frames to Gemini Live (${small.width}x${small.height})`);
+    }, intervalMs);
+  }
+
+  stopStream() { if (this.streamTimer) clearInterval(this.streamTimer); this.streamTimer = null; }
+
   /** Newest frame as a base64 JPEG, or null when nothing fresh arrived in the last few seconds. */
   snapshot(maxAgeMs = 4000) {
     if (!this.latest || Date.now() - this.latest.at > maxAgeMs) return null;
@@ -58,7 +86,31 @@ export class CallerCamera {
     return data.toString('base64');
   }
 
-  close() { this.room.off(RoomEvent.TrackSubscribed, this.onSubscribed); this.stopReader(); this.latest = null; }
+  close() { this.room.off(RoomEvent.TrackSubscribed, this.onSubscribed); this.stopStream(); this.stopReader(); this.latest = null; }
+}
+
+/** Nearest-neighbour downscale of an RGBA frame to at most `maxWidth` wide. Returns a jpeg-js style {data,width,height}. */
+function downscale(rgba, maxWidth) {
+  const sw = rgba.width, sh = rgba.height, src = rgba.data;
+  if (sw <= maxWidth) return { data: Buffer.from(src), width: sw, height: sh };
+  const w = maxWidth, h = Math.max(1, Math.round(sh * maxWidth / sw));
+  const out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const sy = Math.floor(y * sh / h);
+    for (let x = 0; x < w; x++) {
+      const si = (sy * sw + Math.floor(x * sw / w)) * 4, di = (y * w + x) * 4;
+      out[di] = src[si]; out[di + 1] = src[si + 1]; out[di + 2] = src[si + 2]; out[di + 3] = 255;
+    }
+  }
+  return { data: out, width: w, height: h };
+}
+
+/** Mean absolute pixel difference between two same-sized RGBA buffers, sampled every 16th pixel. 0 = identical. */
+function meanAbsDiff(a, b) {
+  if (a.length !== b.length) return 255;
+  let sum = 0, n = 0;
+  for (let i = 0; i < a.length; i += 64) { sum += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); n += 3; }
+  return sum / n;
 }
 
 async function describeImage(jpegBase64, question) {
@@ -103,8 +155,8 @@ export function blazeTools(deps = {}) {
     }),
 
     look_at_caller: llm.tool({
-      description: 'Look through the caller\'s FaceTime camera and describe what is visible. Use when the student asks what you see, ' +
-        'shows you something (a document, a building, a parking sign, a screen), or asks for help with something in view.',
+      description: 'Take a deliberate, careful second look at the caller\'s camera with a separate vision model and get a text description. ' +
+        'You already see the camera live; use this only to read small text (a document, a sign, a screen) or when unsure what you saw.',
       parameters: z.object({ question: z.string().describe('What to look for or answer about the picture').default('Describe what you see.') }),
       execute: async ({ question }) => {
         const jpeg = deps.camera?.snapshot();
