@@ -1,0 +1,27 @@
+# One UTA page per line. Lines starting with # are ignored. Edit freely, then: uv run python -m api.ingest
+https://www.uta.edu/admissions
+https://www.uta.edu/admissions/apply
+https://www.uta.edu/admissions/tuition-and-fees
+https://www.uta.edu/academics/calendar
+https://www.uta.edu/administration/registrar
+https://www.uta.edu/administration/registrar/registration
+https://www.uta.edu/administration/fao
+https://www.uta.edu/administration/fao/apply
+https://www.uta.edu/student-affairs/housing
+https://www.uta.edu/student-affairs/dining
+https://www.uta.edu/pats
+https://www.uta.edu/pats/parking
+https://www.uta.edu/pats/transportation
+https://www.uta.edu/mavexpress
+https://libraries.uta.edu/
+https://libraries.uta.edu/hours
+https://www.uta.edu/academics/advising
+https://www.uta.edu/student-affairs/student-organizations
+https://www.uta.edu/student-affairs/health-services
+https://www.uta.edu/student-affairs/counseling
+https://www.uta.edu/maps
+https://www.uta.edu/oit/cs/helpdesk
+https://www.uta.edu/student-affairs/mac
+https://www.uta.edu/student-affairs/careers
+https://www.uta.edu/academics
+https://www.uta.edu/about

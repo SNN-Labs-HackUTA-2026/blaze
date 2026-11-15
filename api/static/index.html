@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2240">
+<title>Blaze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+  /* Layout: one tall column (header, scrolling log, composer pinned at bottom). Night-sea navy with UTA orange as the flame. */
+  :root {
+    --sea: #0a2240;        /* UTA navy, deepened */
+    --sea-2: #11305a;      /* raised panels */
+    --sea-3: #1a3f73;      /* user bubbles, borders */
+    --foam: #eef3fa;       /* primary text */
+    --mist: #9db0cc;       /* secondary text */
+    --flame: #f58025;      /* UTA orange */
+    --ember: #ffb36b;      /* links, highlights */
+    --ok: #4cc38a; --warn: #f2c14e; --bad: #ef6f6c;
+    --display: "Cinzel", "Trajan Pro", Georgia, serif;
+    --body: "Source Sans 3", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--sea); color: var(--foam);
+    font: 17px/1.5 var(--body);
+    background-image: radial-gradient(1200px 500px at 50% -200px, #1b4a86 0%, transparent 60%);
+    display: flex; flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  a { color: var(--ember); }
+
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px clamp(16px, 4vw, 32px);
+    border-bottom: 1px solid rgba(157,176,204,.18);
+    backdrop-filter: blur(8px);
+  }
+  .flame {
+    width: 44px; height: 44px; flex: none; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    background: radial-gradient(circle at 50% 75%, #fff1c2 0%, var(--flame) 45%, #b8440f 100%);
+    box-shadow: 0 0 28px rgba(245,128,37,.45);
+    animation: flicker 2.6s ease-in-out infinite alternate;
+  }
+  @keyframes flicker { from { transform: scale(1) } to { transform: scale(1.06) translateY(-1px) } }
+  @media (prefers-reduced-motion: reduce) { .flame { animation: none } }
+  .title { min-width: 0; flex: 1; }
+  .title h1 { font: 700 22px/1.1 var(--display); letter-spacing: .06em; margin: 0; }
+  .title p { margin: 2px 0 0; font-size: 14px; color: var(--mist); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mist); white-space: nowrap; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; }
+  .status.ok i { background: var(--ok); } .status.bad i { background: var(--bad); }
+
+  main { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+  .col { max-width: 760px; margin: 0 auto; padding: 20px clamp(16px, 4vw, 32px) 12px; display: flex; flex-direction: column; gap: 14px; }
+
+  .hero { text-align: center; padding: 28px 0 8px; }
+  .hero h2 { font: 500 clamp(22px, 5vw, 30px)/1.2 var(--display); letter-spacing: .04em; margin: 0 0 8px; text-wrap: balance; }
+  .hero p { color: var(--mist); margin: 0 auto; max-width: 48ch; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+  .chip {
+    border: 1px solid var(--sea-3); background: var(--sea-2); color: var(--foam);
+    padding: 8px 14px; border-radius: 999px; font: 15px var(--body); cursor: pointer;
+  }
+  .chip:hover, .chip:focus-visible { border-color: var(--flame); outline: none; }
+
+  .msg { display: flex; gap: 10px; max-width: 88%; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; margin-top: 4px;
+    background: radial-gradient(circle at 50% 70%, #fff1c2, var(--flame) 50%, #b8440f); }
+  .user .avatar { display: none; }
+  .bubble { padding: 11px 15px; border-radius: 18px; min-width: 0; overflow-wrap: anywhere; }
+  .bot .bubble { background: var(--sea-2); border-bottom-left-radius: 6px; }
+  .user .bubble { background: var(--sea-3); border-bottom-right-radius: 6px; }
+  .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin: 0; }
+  .bubble ul, .bubble ol { margin: 4px 0 8px; padding-left: 22px; }
+  .bubble code { font-size: .92em; background: rgba(0,0,0,.25); padding: 1px 5px; border-radius: 5px; }
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .sources a {
+    font-size: 13px; text-decoration: none; color: var(--ember);
+    border: 1px solid rgba(255,179,107,.35); border-radius: 999px; padding: 2px 10px;
+  }
+  .sources a:hover { background: rgba(245,128,37,.12); }
+  .err .bubble { border: 1px solid var(--bad); }
+
+  .typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--mist); animation: bob 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s } .typing i:nth-child(3) { animation-delay: .3s }
+  @keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: .5 } 30% { transform: translateY(-5px); opacity: 1 } }
+
+  footer {
+    border-top: 1px solid rgba(157,176,204,.18); background: rgba(10,34,64,.9); backdrop-filter: blur(8px);
+    padding: 10px clamp(16px, 4vw, 32px) calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
+  textarea {
+    flex: 1; min-width: 0; resize: none; max-height: 140px;
+    padding: 12px 16px; border-radius: 22px; border: 1px solid var(--sea-3);
+    background: var(--sea-2); color: var(--foam); font: 17px/1.4 var(--body);
+  }
+  textarea:focus-visible { outline: 2px solid var(--flame); outline-offset: 0; }
+  button.send {
+    height: 46px; padding: 0 20px; border: 0; border-radius: 999px; flex: none;
+    background: var(--flame); color: #1a0d00; font: 600 16px var(--body); cursor: pointer;
+  }
+  button.send:disabled { opacity: .5; cursor: default; }
+  .meta { max-width: 760px; margin: 8px auto 0; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--mist); flex-wrap: wrap; }
+  .meta button { background: none; border: 0; color: var(--mist); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
+  .ios { display: none; gap: 10px; }
+  .ios a { text-decoration: none; }
+  @media (max-width: 520px) { .status span { display: none } }
+</style>
+</head>
+<body>
+<header>
+  <div class="flame" aria-hidden="true"></div>
+  <div class="title">
+    <h1>BLAZE</h1>
+    <p>UTA's one-stop guide for the student odyssey</p>
+  </div>
+  <div class="status" id="status" title="Backend status"><i></i><span>Checking the winds…</span></div>
+</header>
+
+<main id="main">
+  <div class="col" id="log">
+    <section class="hero" id="hero">
+      <h2>Hail, young traveler</h2>
+      <p>Ask about registration, aid, housing, dining, parking, the library, advising, or where to find any office at UTA. Answers come from UTA pages, with the source linked.</p>
+      <div class="chips" id="chips">
+        <button class="chip" type="button">When does spring registration open?</button>
+        <button class="chip" type="button">How do I get a parking permit?</button>
+        <button class="chip" type="button">What are the Central Library hours?</button>
+        <button class="chip" type="button">How do I apply for financial aid?</button>
+        <button class="chip" type="button">Where is the health center?</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <form id="f">
+    <label for="q" hidden>Your question</label>
+    <textarea id="q" rows="1" placeholder="Ask Blaze…" autocomplete="off" required></textarea>
+    <button class="send" id="send" type="submit">Send</button>
+  </form>
+  <div class="meta">
+    <span class="ios" id="ios">
+      <a href="facetime://+13175070563">FaceTime Blaze</a>
+      <a href="sms:+13175070563&body=join%205JLHW7">iMessage Blaze</a>
+    </span>
+    <span>On iPhone: FaceTime or text +1 (317) 507-0563 (text “join 5JLHW7” once).</span>
+    <button type="button" id="reset">New voyage</button>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const log = $('log'), main = $('main'), form = $('f'), q = $('q'), send = $('send'), hero = $('hero'), status = $('status');
+  let sid = null;
+  try { sid = localStorage.getItem('blaze_sid'); } catch {}
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('ios').style.display = 'inline-flex';
+
+  const render = md => {
+    if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); return marked.parse(md); }
+    const d = document.createElement('div'); d.textContent = md; return d.innerHTML.replace(/\n/g, '<br>');
+  };
+  const scroll = () => { main.scrollTop = main.scrollHeight; };
+
+  function add(role, html, sources, extraClass) {
+    const m = document.createElement('div'); m.className = 'msg ' + role + (extraClass ? ' ' + extraClass : '');
+    const av = document.createElement('div'); av.className = 'avatar'; av.setAttribute('aria-hidden', 'true');
+    const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = html;
+    if (sources && sources.length) {
+      const s = document.createElement('div'); s.className = 'sources';
+      for (const u of sources) {
+        const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener';
+        try { const url = new URL(u); a.textContent = (url.host.replace(/^www\./, '') + url.pathname).replace(/\/$/, ''); } catch { a.textContent = u; }
+        s.appendChild(a);
+      }
+      b.appendChild(s);
+    }
+    m.append(av, b); log.appendChild(m); scroll(); return m;
+  }
+  const typing = () => add('bot', '<span class="typing"><i></i><i></i><i></i></span>');
+
+  async function ask(text) {
+    if (!text) return;
+    hero.hidden = true;
+    const safe = document.createElement('div'); safe.textContent = text;
+    add('user', safe.innerHTML);
+    q.value = ''; q.style.height = 'auto'; send.disabled = true;
+    const wait = typing();
+    try {
+      const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ session_id: sid, message: text, channel: 'web' }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.detail || r.statusText || 'request failed');
+      sid = j.session_id; try { localStorage.setItem('blaze_sid', sid); } catch {}
+      wait.remove(); add('bot', render(j.reply), j.sources);
+    } catch (err) {
+      wait.remove();
+      add('bot', '<p>The seas are rough and I could not reach the archive. ' + (err.message ? '<code>' + String(err.message).replace(/</g, '&lt;') + '</code>' : '') + '</p><p>Try again in a moment.</p>', null, 'err');
+    } finally { send.disabled = false; q.focus(); }
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); ask(q.value.trim()); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; });
+  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) ask(b.textContent.trim()); });
+  $('reset').addEventListener('click', () => {
+    sid = null; try { localStorage.removeItem('blaze_sid'); } catch {}
+    log.querySelectorAll('.msg').forEach(m => m.remove()); hero.hidden = false; q.focus();
+  });
+
+  fetch('/health').then(r => r.json()).then(h => {
+    const ok = h.mongo && h.gemini_key;
+    status.className = 'status ' + (ok ? 'ok' : 'bad');
+    status.querySelector('span').textContent = ok ? 'Archive online' : (!h.mongo ? 'Archive (MongoDB) offline' : 'Gemini key missing');
+  }).catch(() => { status.className = 'status bad'; status.querySelector('span').textContent = 'Backend unreachable'; });
+})();
+</script>
+</body>
+</html>
