@@ -3,225 +3,579 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a2240">
-<title>Blaze</title>
+<meta name="theme-color" content="#f6f5f1">
+<meta name="description" content="Blaze is UTA's one-stop campus guide. Ask about registration, aid, housing, dining, parking and more.">
+<title>Blaze · UTA's campus guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-  /* Layout: one tall column (header, scrolling log, composer pinned at bottom). Night-sea navy with UTA orange as the flame. */
+  /* Theme: sleek and quiet. Off-white page, white cards with hairline borders and soft shadows, UTA blue as the single
+     accent (orange only in small touches), Inter throughout. Motion is limited to Blaze himself and small hover lifts. */
   :root {
-    --sea: #0a2240;        /* UTA navy, deepened */
-    --sea-2: #11305a;      /* raised panels */
-    --sea-3: #1a3f73;      /* user bubbles, borders */
-    --foam: #eef3fa;       /* primary text */
-    --mist: #9db0cc;       /* secondary text */
-    --flame: #f58025;      /* UTA orange */
-    --ember: #ffb36b;      /* links, highlights */
-    --ok: #4cc38a; --warn: #f2c14e; --bad: #ef6f6c;
-    --display: "Cinzel", "Trajan Pro", Georgia, serif;
-    --body: "Source Sans 3", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
-    color-scheme: dark;
+    --bg: #f6f5f1; --surface: #fff; --ink: #0f1b2d; --text: #3a4658; --muted: #6b7686;
+    --hair: #e5e2da; --hair-2: #d6d2c8;
+    --blue: #0064b1; --blue-d: #00528f; --blue-t: #e8f1fa;
+    --orange: #f58025; --orange-t: #fdeedf; --yellow-t: #fff4d6; --mint-t: #e1f4ec;
+    --ok: #2fa56f; --warn: #e5a50a; --bad: #d64545;
+    --font: "Inter", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    --sh1: 0 1px 2px rgba(15,27,45,.05), 0 2px 8px rgba(15,27,45,.04);
+    --sh2: 0 2px 4px rgba(15,27,45,.06), 0 12px 28px rgba(15,27,45,.09);
+    --r: 14px;
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body {
-    margin: 0; background: var(--sea); color: var(--foam);
-    font: 17px/1.5 var(--body);
-    background-image: radial-gradient(1200px 500px at 50% -200px, #1b4a86 0%, transparent 60%);
-    display: flex; flex-direction: column;
-    padding-top: env(safe-area-inset-top, 0px);
-  }
-  a { color: var(--ember); }
+  body { margin: 0; color: var(--text); font: 16px/1.55 var(--font); background: var(--bg); -webkit-font-smoothing: antialiased; }
+  a { color: var(--blue); }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid rgba(0,100,177,.35); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  header {
-    display: flex; align-items: center; gap: 14px;
-    padding: 14px clamp(16px, 4vw, 32px);
-    border-bottom: 1px solid rgba(157,176,204,.18);
-    backdrop-filter: blur(8px);
-  }
-  .flame {
-    width: 44px; height: 44px; flex: none; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    background: radial-gradient(circle at 50% 75%, #fff1c2 0%, var(--flame) 45%, #b8440f 100%);
-    box-shadow: 0 0 28px rgba(245,128,37,.45);
-    animation: flicker 2.6s ease-in-out infinite alternate;
-  }
-  @keyframes flicker { from { transform: scale(1) } to { transform: scale(1.06) translateY(-1px) } }
-  @media (prefers-reduced-motion: reduce) { .flame { animation: none } }
-  .title { min-width: 0; flex: 1; }
-  .title h1 { font: 700 22px/1.1 var(--display); letter-spacing: .06em; margin: 0; }
-  .title p { margin: 2px 0 0; font-size: 14px; color: var(--mist); }
-  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mist); white-space: nowrap; }
-  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; }
-  .status.ok i { background: var(--ok); } .status.bad i { background: var(--bad); }
+  .app { height: 100dvh; display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .app { grid-template-columns: 320px 1fr; } }
 
-  main { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
-  .col { max-width: 760px; margin: 0 auto; padding: 20px clamp(16px, 4vw, 32px) 12px; display: flex; flex-direction: column; gap: 14px; }
+  /* ---------- rail (desktop) ---------- */
+  .rail { display: none; flex-direction: column; gap: 14px; padding: 0 20px 16px; box-shadow: inset -1px 0 0 var(--hair); overflow-y: auto; scrollbar-width: thin; }
+  @media (min-width: 960px) { .rail { display: flex; } }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 44px; height: 54px; flex: none; transform-origin: 50% 90%; }
+  .brand h1 { font: 800 21px/1 var(--font); letter-spacing: .16em; margin: 0; color: var(--ink); }
+  .brand p { margin: 5px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.35; }
+  .rail > .brand { flex: none; height: 72px; margin: 0 -20px 6px; padding: 0 20px; border-bottom: 1px solid var(--hair); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 14px; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; }
+  .btn:hover { border-color: var(--blue); background: #f7fafd; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-d); border-color: var(--blue-d); }
+  .num { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--blue-t); font-size: 14px; color: var(--muted); }
+  .num b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .num button { border: 0; background: none; color: var(--blue); font-weight: 600; cursor: pointer; font-size: 13px; padding: 0; }
+  .num button:hover { text-decoration: underline; }
+  .rail .grow { flex: 1; }
+  .rail small { color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  .status.ok i { background: var(--ok); box-shadow: 0 0 0 3px rgba(47,165,111,.18); } .status.bad i { background: var(--bad); }
 
-  .hero { text-align: center; padding: 28px 0 8px; }
-  .hero h2 { font: 500 clamp(22px, 5vw, 30px)/1.2 var(--display); letter-spacing: .04em; margin: 0 0 8px; text-wrap: balance; }
-  .hero p { color: var(--mist); margin: 0 auto; max-width: 48ch; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
-  .chip {
-    border: 1px solid var(--sea-3); background: var(--sea-2); color: var(--foam);
-    padding: 8px 14px; border-radius: 999px; font: 15px var(--body); cursor: pointer;
-  }
-  .chip:hover, .chip:focus-visible { border-color: var(--flame); outline: none; }
+  :root { --navy: #0b2a4a; }
 
-  .msg { display: flex; gap: 10px; max-width: 88%; }
-  .msg.user { align-self: flex-end; flex-direction: row-reverse; }
-  .avatar { width: 30px; height: 30px; flex: none; border-radius: 50%; margin-top: 4px;
-    background: radial-gradient(circle at 50% 70%, #fff1c2, var(--flame) 50%, #b8440f); }
+.setup { padding-top: 14px; }
+  .setup h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font: 600 11.5px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .setup .badge { margin-left: 0; }
+
+/* share Blaze: an Apple-style contact card (photo, name, number) with two actions */
+  .contact { margin-top: 8px; padding: 10px; border: 1px solid var(--hair-2); border-radius: 14px; background: #fff; }
+  .contact .id { display: flex; align-items: center; gap: 10px; }
+  .contact .ava { width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--blue-t); display: grid; place-items: center; overflow: hidden; }
+  .contact .ava svg { width: 30px; height: 34px; }
+  .contact .who { min-width: 0; flex: 1; line-height: 1.25; }
+  .contact .who b { display: block; font: 600 14.5px var(--font); color: var(--ink); }
+  .contact .who small { display: block; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .contact .cp { border: 0; background: none; padding: 4px; color: var(--blue); font: 600 12.5px var(--font); cursor: pointer; }
+  .contact .cp:hover { text-decoration: underline; }
+  .contact .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .contact .acts .btn { margin: 0; padding: 8px 8px; font-size: 13px; }
+  .no-qr [data-qr], #steps-sheet [data-qr] { display: none; }  /* no QR without the library; no point scanning from the phone itself */
+  .no-qr .contact .acts, #steps-sheet .contact .acts { grid-template-columns: 1fr; }
+  dialog#qrdlg { position: fixed; border: 0; border-radius: 24px; padding: 28px 26px 24px; width: min(340px, calc(100% - 32px)); text-align: center; background: #fff; color: var(--text); box-shadow: 0 24px 60px rgba(15,27,45,.28); }
+  dialog#qrdlg::backdrop { background: rgba(15,27,45,.42); }
+  dialog#qrdlg[open] { animation: pop .22s cubic-bezier(.2,.8,.3,1); }
+  @keyframes pop { from { transform: scale(.94); opacity: 0 } }
+  #qrwrap { width: 236px; max-width: 100%; margin: 0 auto; }
+  #qrwrap svg { display: block; width: 100%; height: auto; }
+  dialog#qrdlg h3 { margin: 16px 0 4px; font: 700 19px var(--font); letter-spacing: -.01em; color: var(--ink); }
+  dialog#qrdlg p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  dialog#qrdlg .btn { width: 100%; }
+  dialog#qrdlg .x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bg); cursor: pointer; font-size: 18px; line-height: 1; }
+
+  /* ---------- stage ---------- */
+  .stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 32px) 12px; border-bottom: 1px solid var(--hair); }
+  .topbar .brand svg { width: 28px; height: 34px; }
+  .topbar .brand h1 { font-size: 18px; }
+  .topbar .sp { flex: 1; }
+  .topbar .status span { display: none; }
+  .ghost { border: 1px solid var(--hair-2); background: var(--surface); color: var(--text); font-weight: 600; padding: 6px 14px; border-radius: 999px; font-size: 13.5px; cursor: pointer; transition: border-color .15s, color .15s; }
+  .ghost:hover { border-color: var(--blue); color: var(--blue); }
+  @media (min-width: 960px) { .topbar .brand { display: none; } .topbar { min-height: 72px; } }
+
+  main { display: flex; flex-direction: column; flex: 1; overflow-y: auto; scroll-behavior: smooth; overscroll-behavior: contain; }
+  .col { max-width: 900px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 32px) 28px; display: flex; flex-direction: column; gap: 16px; }
+  .col:has(.hero:not([hidden])) { margin: auto; width: 100%; }  /* welcome screen: centred when there is room */
+
+  /* hero */
+  .hero { padding: 4px 0 0; animation: rise .5s ease both; }
+  /* the hero is one solid UTA-blue banner: white type, an orange highlight, Blaze on a light circle over a deeper-blue shape */
+  .hero-top { position: relative; display: flex; flex-direction: column; gap: 20px; padding: 6px 0 2px; }
+
+
+
+  .hero-copy { min-width: 0; flex: 1; }
+  .hero h2 { font: 800 clamp(32px, 6vw, 46px)/1.06 var(--font); letter-spacing: -.03em; margin: 14px 0 12px; color: var(--ink); text-wrap: balance; }
+  .hero h2 em { font-style: normal; color: var(--blue); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 3px; text-underline-offset: 7px; text-decoration-skip-ink: none; }
+  .mascot-row { position: relative; display: flex; align-items: center; gap: 34px; padding-left: 12px; }
+  .mascot-row::before { content: ""; position: absolute; z-index: 1; width: 22px; aspect-ratio: 1; border-radius: 50%; background: var(--orange); left: 118px; top: -4px; animation: bobdot 3.6s ease-in-out infinite alternate; }
+  @keyframes bobdot { to { transform: translateY(10px) } }
+  .mascot { position: relative; width: clamp(100px, 20vw, 128px); flex: none; animation: hover 4.2s ease-in-out infinite; }
+  .mascot::before { content: ""; position: absolute; left: 50%; top: 54%; width: 128%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #eaf3fb; z-index: -1; }
+  .mascot::after { content: ""; position: absolute; left: 50%; top: 54%; width: 156%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1.5px solid rgba(255,255,255,.35); z-index: -2; }
+  .mascot svg { display: block; width: 100%; overflow: visible; }
+  .mascot .wave { transform-box: view-box; transform-origin: 118px 152px; animation: wavearm 1.8s ease-in-out infinite; }
+  @keyframes wavearm { 0%, 100% { transform: rotate(6deg) } 50% { transform: rotate(-8deg) } }
+  @keyframes hover { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+  .mascot .eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5.5s infinite; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1) } 96% { transform: scaleY(.08) } }
+  .say { position: relative; max-width: 300px; padding: 10px 16px; border-radius: 14px 14px 14px 4px; background: #fff; border: 1px solid var(--hair); box-shadow: var(--sh1); font: 500 15px/1.4 var(--font); color: var(--ink); opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .3s; }
+  .say.in { opacity: 1; transform: none; }
+  /* Blaze and his tip share one row at the top; eyebrow, headline and intro stack underneath, all left-aligned */
+  .mascot::after { display: none; } .mascot-row { order: -1; } .mascot-row::before { left: 112px; }
+  @media (min-width: 820px) { .hero-top { padding: 10px 0 4px; gap: 24px; } .mascot { width: 140px; } .mascot-row::before { left: 140px; } .hero h2 { font-size: 52px; } }
+    .avatar svg { width: 100%; height: 100%; }
+  .thinking .avatar svg, .thinking .brand svg { animation: think .7s ease-in-out infinite alternate; }
+  @keyframes think { to { transform: translateY(-3px) rotate(3deg) } }
+  .thinking .mascot .wave { animation-duration: .7s; }  /* Blaze gets lively while thinking */
+
+  /* ---------- iOS setup: Step 1, 2, 3 (left panel + phone sheet) ---------- */
+  .badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font: 700 10.5px var(--font); letter-spacing: .08em; color: #b3540a; background: var(--orange-t); vertical-align: 1px; }
+  .steps { list-style: none; margin: 14px 0 0; padding: 0; }
+  .step { position: relative; display: grid; grid-template-columns: 26px 1fr; column-gap: 12px; padding-bottom: 16px; }
+  .step:last-child { padding-bottom: 0; }
+  .step::before { content: ""; position: absolute; left: 12px; top: 30px; bottom: 6px; border-left: 2px solid #e3ebf4; }
+  .step:last-child::before { display: none; }
+  .step .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12.5px var(--font); color: var(--blue); background: var(--blue-t); }
+  .step .b { min-width: 0; }
+  .step h4 { margin: 0; font: 600 14.5px/26px var(--font); color: var(--ink); }  /* line-height equals the badge height, so title and number sit on one line */
+  .step p { margin: 1px 0 9px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .step .btn { width: 100%; padding: 9px 12px; font-size: 13.5px; margin-top: 6px; }
+  .step .num { margin-top: 6px; padding: 8px 10px; font-size: 13.5px; }
+  .card .alt, .alt { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--hair); font-size: 12.5px; color: var(--muted); }
+    .sheet-btn { border: 0; background: var(--blue); color: #fff; padding: 8px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  dialog#sheet { margin: auto auto 0; width: min(520px, 100%); max-height: 88dvh; overflow-y: auto; border: 0; border-radius: 20px 20px 0 0; padding: 20px 20px calc(24px + env(safe-area-inset-bottom, 0px)); color: var(--text); background: var(--surface); box-shadow: 0 -8px 40px rgba(15,27,45,.2); }
+  dialog#sheet::backdrop { background: rgba(15,27,45,.45); }
+  dialog#sheet[open] { animation: sheetup .26s cubic-bezier(.2,.8,.3,1); }
+  @keyframes sheetup { from { transform: translateY(40px); opacity: 0 } }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet-head h3 { margin: 0; font: 700 18px var(--font); color: var(--ink); letter-spacing: -.01em; }
+  .sheet-head button { border: 0; background: var(--bg); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+  /* messages */
+  .msg { display: flex; gap: 10px; max-width: 92%; animation: rise .3s ease both; }
+  .msg.user { align-self: flex-end; flex-direction: row-reverse; max-width: 85%; }
+  .avatar { width: 32px; height: 38px; flex: none; margin-top: 2px; }
   .user .avatar { display: none; }
-  .bubble { padding: 11px 15px; border-radius: 18px; min-width: 0; overflow-wrap: anywhere; }
-  .bot .bubble { background: var(--sea-2); border-bottom-left-radius: 6px; }
-  .user .bubble { background: var(--sea-3); border-bottom-right-radius: 6px; }
+  .bubble { padding: 12px 16px; border-radius: 16px; min-width: 0; overflow-wrap: anywhere; }
+  .bot .bubble { background: var(--surface); color: var(--text); border: 1px solid var(--hair); box-shadow: var(--sh1); border-top-left-radius: 4px; }
+  .user .bubble { background: var(--blue); color: #fff; font-weight: 500; border-bottom-right-radius: 4px; }
   .bubble p { margin: 0 0 8px; } .bubble p:last-child { margin: 0; }
-  .bubble ul, .bubble ol { margin: 4px 0 8px; padding-left: 22px; }
-  .bubble code { font-size: .92em; background: rgba(0,0,0,.25); padding: 1px 5px; border-radius: 5px; }
-  .sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .sources a {
-    font-size: 13px; text-decoration: none; color: var(--ember);
-    border: 1px solid rgba(255,179,107,.35); border-radius: 999px; padding: 2px 10px;
-  }
-  .sources a:hover { background: rgba(245,128,37,.12); }
-  .err .bubble { border: 1px solid var(--bad); }
+  .bubble ul, .bubble ol { margin: 4px 0 8px; padding-left: 22px; } .bubble li { margin: 2px 0; }
+  .bubble code { font-size: .92em; background: var(--bg); color: var(--ink); padding: 1px 5px; border-radius: 5px; }
+  .bubble strong { color: var(--ink); font-weight: 600; }
+  .err .bubble { border-color: #f0b8b8; background: #fff8f8; }
 
-  .typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
-  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--mist); animation: bob 1.2s infinite; }
+  .srcs { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
+  .srcs h4 { margin: 0 0 8px; font: 600 11px var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .srcs .row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .src { flex: 0 0 auto; width: 214px; text-decoration: none; padding: 10px 12px; border-radius: 12px; background: #faf9f6; border: 1px solid var(--hair); color: var(--ink); transition: border-color .15s, box-shadow .15s; animation: rise .35s ease backwards; }
+  .src:hover { border-color: var(--blue); box-shadow: var(--sh1); }
+  .src b { display: block; font: 600 13.5px/1.3 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .src span { display: block; font-size: 12px; color: var(--blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .src .bar { height: 4px; border-radius: 4px; background: #ebe8e0; margin-top: 9px; overflow: hidden; }
+  .src .bar i { display: block; height: 100%; background: var(--orange); border-radius: 4px; }
+
+  .typing { display: inline-flex; align-items: center; gap: 5px; padding: 4px 2px; color: var(--muted); font-size: 14px; }
+  .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); opacity: .5; animation: bob 1.2s infinite; }
   .typing i:nth-child(2) { animation-delay: .15s } .typing i:nth-child(3) { animation-delay: .3s }
-  @keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: .5 } 30% { transform: translateY(-5px); opacity: 1 } }
+  .typing em { font-style: normal; margin-left: 6px; }
+  @keyframes bob { 0%, 60%, 100% { transform: translateY(0); opacity: .35 } 30% { transform: translateY(-4px); opacity: 1 } }
 
-  footer {
-    border-top: 1px solid rgba(157,176,204,.18); background: rgba(10,34,64,.9); backdrop-filter: blur(8px);
-    padding: 10px clamp(16px, 4vw, 32px) calc(10px + env(safe-area-inset-bottom, 0px));
-  }
-  form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
-  textarea {
-    flex: 1; min-width: 0; resize: none; max-height: 140px;
-    padding: 12px 16px; border-radius: 22px; border: 1px solid var(--sea-3);
-    background: var(--sea-2); color: var(--foam); font: 17px/1.4 var(--body);
-  }
-  textarea:focus-visible { outline: 2px solid var(--flame); outline-offset: 0; }
-  button.send {
-    height: 46px; padding: 0 20px; border: 0; border-radius: 999px; flex: none;
-    background: var(--flame); color: #1a0d00; font: 600 16px var(--body); cursor: pointer;
-  }
-  button.send:disabled { opacity: .5; cursor: default; }
-  .meta { max-width: 760px; margin: 8px auto 0; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--mist); flex-wrap: wrap; }
-  .meta button { background: none; border: 0; color: var(--mist); font: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
-  .ios { display: none; gap: 10px; }
-  .ios a { text-decoration: none; }
-  @media (max-width: 520px) { .status span { display: none } }
+  /* composer */
+  footer { background: var(--bg); border-top: 1px solid var(--hair); padding: 12px clamp(16px, 4vw, 32px) calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .dock { max-width: 900px; margin: 0 auto; }
+  .sugg { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+  .sugg::-webkit-scrollbar { display: none; }
+  .sugg:empty { display: none; }
+  .sugg button { flex: 0 0 auto; border: 1px solid var(--hair-2); background: var(--surface); color: var(--text); font-weight: 500; padding: 6px 14px; border-radius: 999px; font-size: 13.5px; cursor: pointer; white-space: nowrap; transition: border-color .15s, color .15s; }
+  .sugg button:hover { border-color: var(--blue); color: var(--blue); }
+  form { display: flex; gap: 10px; align-items: flex-end; }
+  textarea { flex: 1; min-width: 0; resize: none; max-height: 140px; padding: 12px 18px; border-radius: 24px; border: 1px solid var(--hair-2); background: var(--surface); color: var(--ink); font: 16px/1.4 var(--font); box-shadow: var(--sh1); transition: border-color .15s, box-shadow .15s; }
+  textarea::placeholder { color: #8b95a3; }
+  textarea:focus-visible { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px rgba(0,100,177,.14); }
+  .mic { width: 46px; height: 46px; flex: none; border: 1px solid var(--hair-2); border-radius: 50%; background: var(--surface); color: var(--blue); cursor: pointer; display: none; place-items: center; box-shadow: var(--sh1); transition: border-color .15s, background .15s, color .15s; }
+  .has-voice .mic { display: grid; }
+  .mic:hover { border-color: var(--blue); }
+  .mic svg { width: 20px; height: 20px; }
+  .mic.on { background: var(--orange); border-color: var(--orange); color: #fff; animation: micpulse 1.4s ease-out infinite; }
+  @keyframes micpulse { 0% { box-shadow: 0 0 0 0 rgba(245,128,37,.45) } 100% { box-shadow: 0 0 0 12px rgba(245,128,37,0) } }
+  .send { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; background: var(--blue); color: #fff; cursor: pointer; display: grid; place-items: center; transition: background .15s, transform .15s, opacity .15s; }
+  .send:hover:not(:disabled) { background: var(--blue-d); transform: scale(1.05); }
+  .send:disabled { opacity: .45; cursor: default; }
+  .send svg { width: 21px; height: 21px; }
+  .fine { margin: 8px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .mobile-reach { display: flex; gap: 12px; justify-content: center; margin-top: 8px; font-size: 14px; }
+  @media (min-width: 960px) { .mobile-reach { display: none; } }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .say { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="flame" aria-hidden="true"></div>
-  <div class="title">
-    <h1>BLAZE</h1>
-    <p>UTA's one-stop guide for the student odyssey</p>
-  </div>
-  <div class="status" id="status" title="Backend status"><i></i><span>Checking the winds…</span></div>
-</header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Blaze the Mustang, drawn as vector art: mane, ears, head (headart), eyes + irises + brows, and a head-only symbol for small spots -->
+    <path id="maneL" d="M60 34C46 46 38 70 40 94L27 106L42 110L33 127L52 121L50 137L68 124L68 40Z"/>
+    <g id="headart" stroke="#0a2240" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#maneL" fill="#1d5bd6"/>
+      <use href="#maneL" fill="#1d5bd6" transform="translate(160 0) scale(-1 1)"/>
+      <path d="M44 84q-3 12 0 22M50 76q-3 16 0 30M116 84q3 12 0 22M110 76q3 16 0 30" fill="none" stroke="#123f9e" stroke-width="2"/>
+      <path d="M58 38L45 3L79 28Z" fill="#fff"/><path d="M57 31L50 14L68 27Z" fill="#a9c4ff" stroke="none"/>
+      <path d="M102 38L115 3L81 28Z" fill="#fff"/><path d="M103 31L110 14L92 27Z" fill="#a9c4ff" stroke="none"/>
+      <path d="M80 24C62 24 52 38 52 56C52 76 58 88 60 104C62 120 68 130 80 130C92 130 98 120 100 104C102 88 108 76 108 56C108 38 98 24 80 24Z" fill="#fff"/>
+      <ellipse cx="80" cy="113" rx="17.5" ry="17" fill="#e9f0fb"/>
+      <ellipse cx="73.5" cy="108" rx="2.5" ry="3.6" fill="#0a2240" transform="rotate(12 73.5 108)"/>
+      <ellipse cx="86.5" cy="108" rx="2.5" ry="3.6" fill="#0a2240" transform="rotate(-12 86.5 108)"/>
+      <path d="M68 122Q80 138 92 122Q80 127 68 122Z" fill="#8c1230"/>
+      <path d="M58 36C64 10 98 6 105 30C95 26 91 37 84 47C80 39 72 31 58 36Z" fill="#1d5bd6"/>
+    </g>
+    <g id="eyesart"><ellipse cx="66" cy="63" rx="8.5" ry="10.5" fill="#fff" stroke="#0a2240" stroke-width="1.6"/><ellipse cx="94" cy="63" rx="8.5" ry="10.5" fill="#fff" stroke="#0a2240" stroke-width="1.6"/></g>
+    <g id="irisart">
+      <g fill="#1d5bd6"><circle cx="66" cy="64" r="5.6"/><circle cx="94" cy="64" r="5.6"/></g>
+      <g fill="#0a2240"><circle cx="66" cy="64" r="3"/><circle cx="94" cy="64" r="3"/></g>
+      <g fill="#fff"><circle cx="64.2" cy="61.8" r="1.3"/><circle cx="92.2" cy="61.8" r="1.3"/></g>
+    </g>
+    <path id="brows" d="M57 50q9-6 18-1M85 49q9-5 18 1" fill="none" stroke="#0a2240" stroke-width="2" stroke-linecap="round"/>
+    <symbol id="horse" viewBox="24 0 112 140"><use href="#headart"/><use href="#eyesart"/><use href="#irisart"/><use href="#brows"/></symbol>
+  </defs>
+</svg>
 
-<main id="main">
-  <div class="col" id="log">
-    <section class="hero" id="hero">
-      <h2>Hail, young traveler</h2>
-      <p>Ask about registration, aid, housing, dining, parking, the library, advising, or where to find any office at UTA. Answers come from UTA pages, with the source linked.</p>
-      <div class="chips" id="chips">
-        <button class="chip" type="button">When does spring registration open?</button>
-        <button class="chip" type="button">How do I get a parking permit?</button>
-        <button class="chip" type="button">What are the Central Library hours?</button>
-        <button class="chip" type="button">How do I apply for financial aid?</button>
-        <button class="chip" type="button">Where is the health center?</button>
-      </div>
+<div class="app">
+  <aside class="rail" aria-label="About Blaze">
+    <div class="brand">
+      <svg aria-hidden="true"><use href="#horse"/></svg>
+      <div><h1>BLAZE</h1><p>UTA's one-stop campus guide</p></div>
+    </div>
+
+    <section class="setup" aria-labelledby="setup-t">
+      <h3 id="setup-t">Blaze on iPhone <span class="badge">iOS</span></h3>
+      <div id="steps-rail"></div>
     </section>
-  </div>
-</main>
 
-<footer>
-  <form id="f">
-    <label for="q" hidden>Your question</label>
-    <textarea id="q" rows="1" placeholder="Ask Blaze…" autocomplete="off" required></textarea>
-    <button class="send" id="send" type="submit">Send</button>
-  </form>
-  <div class="meta">
-    <span class="ios" id="ios">
-      <a href="facetime://+13175070563">FaceTime Blaze</a>
-      <a href="sms:+13175070563&body=join%205JLHW7">iMessage Blaze</a>
-    </span>
-    <span>On iPhone: FaceTime or text +1 (317) 507-0563 (text “join 5JLHW7” once).</span>
-    <button type="button" id="reset">New voyage</button>
-  </div>
-</footer>
+    <div class="grow"></div>
+    <div class="status" id="status" title="Backend status"><i></i><span>Checking the winds…</span></div>
+      </aside>
+
+  <section class="stage">
+    <div class="topbar">
+      <div class="brand"><svg aria-hidden="true"><use href="#horse"/></svg><h1>BLAZE</h1></div>
+      <div class="sp"></div>
+      <div class="status" id="status2"><i></i><span></span></div>
+      <button class="ghost" type="button" id="reset">New voyage</button>
+    </div>
+
+    <main id="main">
+      <div class="col">
+        <section class="hero" id="hero">
+          <div class="hero-top">
+          <div class="hero-copy">
+          <h2>Hail, young <em>traveler</em>.<br>What's your next quest?</h2>
+          </div>
+          <div class="mascot-row">
+            <div class="mascot" aria-hidden="true">
+              <svg viewBox="0 0 160 196">
+                <g stroke="#0a2240" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+                  <path d="M26 196C26 158 50 142 80 142C110 142 134 158 134 196Z" fill="#fff"/>
+                  <path d="M64 143L80 160L96 143" fill="none" stroke="#1d5bd6" stroke-width="4"/>
+                  <path d="M69 186L80 164L91 186M73.5 178h13" fill="none" stroke="#1d5bd6" stroke-width="5"/>
+                  <path d="M30 174q-1 8-1 22M130 174q1 8 1 22" fill="none" stroke="#f58025" stroke-width="3"/>
+                  <path d="M62 120h36v24q-18 10-36 0Z" fill="#fff"/>
+                  <g class="wave">
+                    <path d="M118 152L142 106" stroke-width="17" stroke="#0a2240"/><path d="M118 152L142 106" stroke-width="14.4" stroke="#fff"/>
+                    <path d="M126.5 137l8.5 4.5" stroke="#f58025" stroke-width="3.5"/>
+                    <ellipse cx="146" cy="96" rx="11" ry="12.5" fill="#fff"/>
+                    <path d="M137 90q-6-3-5 3q1 4 6 6" fill="#fff"/>
+                    <path d="M141 86q0-6 3-6M147 85q1-7 4-6M152 90q4-4 5 0" fill="none" stroke-width="1.3"/>
+                  </g>
+                </g>
+                <use href="#headart"/>
+                <g class="eyes"><use href="#eyesart"/><g class="pupil"><use href="#irisart"/></g></g>
+                <use href="#brows"/>
+              </svg>
+            </div>
+            <div class="say" id="say" aria-hidden="true"></div>
+          </div>
+          </div>
+        </section>
+        <div class="col" id="log" style="padding:0" role="log" aria-live="polite" aria-label="Conversation with Blaze"></div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="dock">
+        <div class="sugg" id="sugg" aria-label="Suggested questions"></div>
+        <form id="f">
+          <label class="sr" for="q">Your question</label>
+          <textarea id="q" rows="1" placeholder="Ask Blaze anything about UTA…" autocomplete="off" enterkeyhint="send" required></textarea>
+          <button class="mic" id="mic" type="button" aria-label="Ask by voice" aria-pressed="false" title="Ask by voice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <button class="send" id="send" type="submit" aria-label="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </form>
+        <div class="mobile-reach"><button class="sheet-btn" type="button" id="open-steps">Get Blaze on your iPhone</button></div>
+        <p class="fine">Answers come from official UTA pages, always linked. Blaze is an AI guide, not a UTA employee.</p>
+      </div>
+    </footer>
+  </section>
+</div>
+
+<dialog id="qrdlg" aria-labelledby="qr-title">
+  <button type="button" class="x" id="qr-close" aria-label="Close">×</button>
+  <div id="qrwrap"></div>
+  <h3 id="qr-title">Scan to add Blaze</h3>
+  <p>Point your iPhone camera at this code and tap the contact. Then text “join 5JLHW7” once and you’re in.</p>
+  <button type="button" class="btn" data-copy>Copy number</button>
+</dialog>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-head"><h3 id="sheet-title">Get Blaze on your iPhone</h3><button type="button" id="close-steps" aria-label="Close">×</button></div>
+  <div id="steps-sheet"></div>
+</dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const log = $('log'), main = $('main'), form = $('f'), q = $('q'), send = $('send'), hero = $('hero'), status = $('status');
-  let sid = null;
+  const log = $('log'), main = $('main'), form = $('f'), q = $('q'), send = $('send'), hero = $('hero'), sugg = $('sugg');
+
+  // Quests = topics. `rx` guesses the topic from free text so follow-up suggestions stay relevant.
+  const TOPICS = [
+    { id: 'reg', name: 'Registration', blurb: 'Dates, enrolling, advisors', rx: /regist|enrol|calendar|advis|class|schedule|deadline/i,
+      qs: ['When does registration open?', 'Where can I see the academic calendar?', 'How do I meet with my advisor?'] },
+    { id: 'aid', name: 'Aid & tuition', blurb: 'FAFSA, costs, payments', rx: /aid|fafsa|tuition|fee|scholar|pay|cost|bill/i,
+      qs: ['How do I apply for financial aid?', 'Where can I find tuition and fees?', 'What is MavExpress?'] },
+    { id: 'home', name: 'Housing & dining', blurb: 'Where to live and eat', rx: /hous|dorm|resid|dining|food|meal|eat/i,
+      qs: ['What housing options does UTA have?', 'What dining options are on campus?', 'How do I apply for housing?'] },
+    { id: 'go', name: 'Parking & transit', blurb: 'Permits, shuttles, maps', rx: /park|permit|shuttle|transit|bus|transport|map|where is/i,
+      qs: ['How do I get a parking permit?', 'What transportation options are there?', 'Where can I find a campus map?'] },
+    { id: 'lib', name: 'Library', blurb: 'Hours, study spaces', rx: /librar|study|book|research/i,
+      qs: ['What are the Central Library hours?', 'How do I find the libraries site?', 'Where can I study on campus?'] },
+    { id: 'well', name: 'Health & wellness', blurb: 'Clinic, counseling', rx: /health|clinic|counsel|mental|doctor|sick|well/i,
+      qs: ['Where is the health center?', 'How do I reach counseling services?', 'What health services can I use?'] },
+    { id: 'life', name: 'Clubs & careers', blurb: 'Orgs, jobs, internships', rx: /club|org|career|job|intern|involve|mac\b/i,
+      qs: ['How do I join a student organization?', 'Where can I get career help?', 'What is the MAC?'] },
+    { id: 'tech', name: 'Tech help', blurb: 'Wi-Fi, accounts, IT', rx: /tech|wifi|wi-fi|password|email|account|oit|help ?desk|laptop/i,
+      qs: ['How do I contact the IT help desk?', 'I forgot my NetID password. What do I do?', 'Where can I get tech support on campus?'] },
+  ];
+  const asked = new Set();
+  let topic = null, sid = null;
   try { sid = localStorage.getItem('blaze_sid'); } catch {}
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('ios').style.display = 'inline-flex';
 
-  const render = md => {
-    if (window.marked) { marked.setOptions({ breaks: true, gfm: true }); return marked.parse(md); }
-    const d = document.createElement('div'); d.textContent = md; return d.innerHTML.replace(/\n/g, '<br>');
-  };
+  const FLAME = '<svg aria-hidden="true"><use href="#horse"/></svg>';  // chat avatar: Blaze the Mustang
   const scroll = () => { main.scrollTop = main.scrollHeight; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function add(role, html, sources, extraClass) {
-    const m = document.createElement('div'); m.className = 'msg ' + role + (extraClass ? ' ' + extraClass : '');
-    const av = document.createElement('div'); av.className = 'avatar'; av.setAttribute('aria-hidden', 'true');
-    const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = html;
-    if (sources && sources.length) {
-      const s = document.createElement('div'); s.className = 'sources';
-      for (const u of sources) {
-        const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener';
-        try { const url = new URL(u); a.textContent = (url.host.replace(/^www\./, '') + url.pathname).replace(/\/$/, ''); } catch { a.textContent = u; }
-        s.appendChild(a);
+  const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+
+  // LLM replies derive from scraped web pages, so they are sanitized before they reach innerHTML.
+  function render(md) {
+    if (!window.marked || !window.DOMPurify) return '<p>' + esc(md).replace(/\n/g, '<br>') + '</p>';
+    return DOMPurify.sanitize(marked.parse(md, { breaks: true, gfm: true }));
+  }
+
+  // ----- suggestions strip (relevant follow-ups, never repeats a question already asked) -----
+  function suggest() {
+    sugg.textContent = '';
+    if (!hero.hidden) return;
+    const pool = topic ? topic.qs : TOPICS.flatMap(t => t.qs.slice(0, 1));
+    const rest = TOPICS.filter(t => t !== topic).flatMap(t => t.qs.slice(0, 1));
+    [...pool, ...rest].filter(x => !asked.has(x)).slice(0, 4).forEach(text => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = text;
+      b.addEventListener('click', () => ask(text)); sugg.appendChild(b);
+    });
+  }
+
+  function sourceCards(details, urls) {
+    const items = details && details.length ? details : (urls || []).map(u => ({ url: u, title: '', score: null }));
+    if (!items.length) return null;
+    const wrap = document.createElement('div'); wrap.className = 'srcs';
+    wrap.innerHTML = '<h4>From the scrolls</h4>';
+    const row = document.createElement('div'); row.className = 'row';
+    items.forEach((s, i) => {
+      const a = document.createElement('a'); a.className = 'src'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.href = s.url;
+      a.style.animationDelay = (i * 70) + 'ms';
+      let path = s.url; try { const u = new URL(s.url); path = (u.host.replace(/^www\./, '') + u.pathname).replace(/\/$/, ''); } catch {}
+      const b = document.createElement('b'); b.textContent = s.title || path;
+      const sp = document.createElement('span'); sp.textContent = path;
+      a.append(b, sp);
+      if (typeof s.score === 'number') {
+        const bar = document.createElement('div'); bar.className = 'bar'; bar.title = 'Relevance ' + Math.round(s.score * 100) + '%';
+        const fill = document.createElement('i'); fill.style.width = Math.max(8, Math.min(100, Math.round(s.score * 100))) + '%';
+        bar.appendChild(fill); a.appendChild(bar);
       }
-      b.appendChild(s);
-    }
+      row.appendChild(a);
+    });
+    wrap.appendChild(row); return wrap;
+  }
+
+  function add(role, html, extra) {
+    const m = document.createElement('div'); m.className = 'msg ' + role + (extra && extra.cls ? ' ' + extra.cls : '');
+    const av = document.createElement('div'); av.className = 'avatar'; av.innerHTML = FLAME;
+    const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = html;
+    b.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+    if (extra && (extra.details || extra.sources)) { const s = sourceCards(extra.details, extra.sources); if (s) b.appendChild(s); }
     m.append(av, b); log.appendChild(m); scroll(); return m;
   }
-  const typing = () => add('bot', '<span class="typing"><i></i><i></i><i></i></span>');
+  const TYPING = ['Checking the scrolls…', 'Consulting the oracle…', 'Charting the course…'];
+  const typing = () => add('bot', `<span class="typing"><i></i><i></i><i></i><em>${TYPING[Math.floor(Math.random() * TYPING.length)]}</em></span>`);
 
   async function ask(text) {
-    if (!text) return;
-    hero.hidden = true;
-    const safe = document.createElement('div'); safe.textContent = text;
-    add('user', safe.innerHTML);
-    q.value = ''; q.style.height = 'auto'; send.disabled = true;
+    text = (text || '').trim(); if (!text || send.disabled) return;
+    hero.hidden = true; asked.add(text);
+    if (!topic || !topic.rx.test(text)) topic = TOPICS.find(t => t.rx.test(text)) || topic;
+    add('user', esc(text));
+    q.value = ''; q.style.height = 'auto'; send.disabled = true; sugg.textContent = '';
+    document.body.classList.add('thinking');
     const wait = typing();
     try {
       const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ session_id: sid, message: text, channel: 'web' }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.detail || r.statusText || 'request failed');
+      if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : (r.statusText || 'request failed'));
       sid = j.session_id; try { localStorage.setItem('blaze_sid', sid); } catch {}
-      wait.remove(); add('bot', render(j.reply), j.sources);
+      wait.remove(); add('bot', render(j.reply), { details: j.source_details, sources: j.sources });
     } catch (err) {
       wait.remove();
-      add('bot', '<p>The seas are rough and I could not reach the archive. ' + (err.message ? '<code>' + String(err.message).replace(/</g, '&lt;') + '</code>' : '') + '</p><p>Try again in a moment.</p>', null, 'err');
-    } finally { send.disabled = false; q.focus(); }
+      add('bot', '<p>The seas are rough and I could not reach the archive.</p><p>Give it a moment and ask again, traveler.' + (err.message ? ' <code>' + esc(String(err.message).slice(0, 160)) + '</code>' : '') + '</p>', { cls: 'err' });
+    } finally { document.body.classList.remove('thinking'); send.disabled = false; suggest(); if (matchMedia('(pointer:fine)').matches) q.focus(); }
   }
 
-  form.addEventListener('submit', e => { e.preventDefault(); ask(q.value.trim()); });
-  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener('submit', e => { e.preventDefault(); ask(q.value); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 140) + 'px'; });
-  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) ask(b.textContent.trim()); });
   $('reset').addEventListener('click', () => {
-    sid = null; try { localStorage.removeItem('blaze_sid'); } catch {}
-    log.querySelectorAll('.msg').forEach(m => m.remove()); hero.hidden = false; q.focus();
+    sid = null; topic = null; asked.clear(); try { localStorage.removeItem('blaze_sid'); } catch {}
+    log.textContent = ''; hero.hidden = false; sugg.textContent = ''; main.scrollTop = 0;
   });
 
+  // ----- iOS setup steps: one template, rendered in the left panel and in the phone sheet -----
+  const STEPS = `<ol class="steps">
+    <li class="step"><span class="n">1</span><div class="b">
+      <h4>Add Blaze to your contacts</h4>
+      <div class="contact">
+        <div class="id">
+          <span class="ava"><svg aria-hidden="true"><use href="#horse"/></svg></span>
+          <span class="who"><b>Blaze</b><small>+1 (317) 507-0563</small></span>
+          <button type="button" class="cp" data-copy>Copy</button>
+        </div>
+        <div class="acts">
+          <a class="btn primary" href="/static/blaze.vcf">Add contact</a>
+          <button type="button" class="btn" data-qr>Share QR</button>
+        </div>
+      </div>
+    </div></li>
+    <li class="step"><span class="n">2</span><div class="b">
+      <h4>Text “join 5JLHW7” once</h4>
+      <a class="btn primary" href="sms:+13175070563&body=join%205JLHW7">Open Messages</a>
+    </div></li>
+    <li class="step"><span class="n">3</span><div class="b">
+      <h4>Ask by text or FaceTime</h4>
+      <a class="btn" href="facetime://+13175070563">FaceTime Blaze</a>
+    </div></li>
+  </ol>`;
+  $('steps-rail').innerHTML = STEPS; $('steps-sheet').innerHTML = STEPS;
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-copy]'); if (!btn) return; if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText('+13175070563') : Promise.reject()).then(() => { btn.textContent = 'Copied'; }, () => { btn.textContent = 'Select it'; });
+    setTimeout(() => { btn.textContent = btn.dataset.label; }, 1800);
+  });
+  const sheet = $('sheet');
+  $('open-steps').addEventListener('click', () => sheet.showModal());
+  $('close-steps').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });  // tap the dimmed area to dismiss
+
+  // ----- share Blaze: a QR of the contact (rounded dots, UTA-blue corner marks, Blaze badge in the middle) -----
+  // QR_BEGIN
+  const VCARD = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:Blaze', 'TEL:+13175070563', 'NOTE:Text join 5JLHW7', 'END:VCARD'].join('\n');
+  function qrSvg(text) {
+    const qr = qrcode(0, 'H'); qr.addData(text); qr.make();           // level H: tolerates the badge in the middle
+    const n = qr.getModuleCount(), m = 2, size = n + 2 * m, mid = size / 2;
+    const corner = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+    let dots = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (!qr.isDark(r, c) || corner(r, c)) continue;
+      if (Math.hypot(c + m + .5 - mid, r + m + .5 - mid) < 4.6) continue;      // keep the centre clear for the badge
+      dots += `<rect x="${c + m + .08}" y="${r + m + .08}" width=".84" height=".84" rx=".3"/>`;
+    }
+    const mark = (x, y) => `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" rx="1.7" fill="none" stroke="#0064b1" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".9" fill="#0064b1"/>`;
+    return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code to add Blaze as a contact">
+      <rect width="${size}" height="${size}" fill="#fff"/><g fill="#0b2a4a">${dots}</g>
+      ${mark(m, m)}${mark(size - m - 7, m)}${mark(m, size - m - 7)}
+      <circle cx="${mid}" cy="${mid}" r="4.1" fill="#fff"/><circle cx="${mid}" cy="${mid}" r="3.7" fill="#e8f1fa"/>
+      <svg x="${mid - 2.5}" y="${mid - 3}" width="5" height="6"><use href="#horse"/></svg></svg>`;
+  }
+  // QR_END
+  const qrDlg = $('qrdlg'); let qrReady = false;
+  if (!window.qrcode) document.documentElement.classList.add('no-qr');         // library blocked or offline: hide the QR button
+  document.addEventListener('click', e => {
+    if (!e.target.closest('[data-qr]') || !window.qrcode) return;
+    if (!qrReady) { $('qrwrap').innerHTML = qrSvg(VCARD); qrReady = true; }
+    qrDlg.showModal();
+  });
+  $('qr-close').addEventListener('click', () => qrDlg.close());
+  qrDlg.addEventListener('click', e => { if (e.target === qrDlg) qrDlg.close(); });
+
+  // ----- mascot: eyes follow the pointer, taglines rotate -----
+  const pupils = document.querySelectorAll('.pupil'), mascot = document.querySelector('.mascot');
+  addEventListener('pointermove', e => {
+    if (reduce || hero.hidden) return;
+    const r = mascot.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const m = Math.hypot(dx, dy) || 1, k = Math.min(1, m / 220);
+    pupils.forEach(p => p.setAttribute('transform', `translate(${(dx / m * 2.4 * k).toFixed(2)} ${(dy / m * 2.6 * k).toFixed(2)})`));
+  });
+  const SAY = ['Lost in registration? I know a shortcut.', 'Parking permit panic? Ask me.', 'Financial aid maze? Follow my flame.',
+    'Need a quiet corner? Let’s find the library.', 'Looking for your crew? Let’s find a club.', 'Wi-Fi acting up? I’ve got the IT desk.'];
+  const say = $('say'); let si = 0;
+  const nextSay = () => { say.classList.remove('in'); setTimeout(() => { say.textContent = SAY[si++ % SAY.length]; say.classList.add('in'); }, 280); };
+  nextSay(); if (!reduce) setInterval(() => { if (!hero.hidden && !document.hidden) nextSay(); }, 3800);
+  else { say.textContent = SAY[0]; say.classList.add('in'); }
+
+
+  // ----- voice: speak into the search bar (Web Speech API; button hidden where unsupported) -----
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('mic');
+  if (SR) {
+    document.documentElement.classList.add('has-voice');
+    let rec = null, heard = '';
+    const stop = () => { if (rec) { try { rec.stop(); } catch {} } };
+    mic.addEventListener('click', () => {
+      if (rec) return stop();
+      rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 1; heard = '';
+      rec.onstart = () => { mic.classList.add('on'); mic.setAttribute('aria-pressed', 'true'); q.placeholder = 'Listening…'; };
+      rec.onresult = e => {
+        heard = Array.from(e.results).map(r => r[0].transcript).join(' ').trim();
+        q.value = heard; q.dispatchEvent(new Event('input'));
+      };
+      rec.onerror = e => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') q.placeholder = 'Microphone blocked. Allow it in your browser to use voice.';
+      };
+      rec.onend = () => {
+        mic.classList.remove('on'); mic.setAttribute('aria-pressed', 'false'); rec = null;
+        if (!q.placeholder.startsWith('Microphone')) q.placeholder = 'Ask Blaze anything about UTA…';
+        if (heard) ask(heard);   // a spoken question is sent right away
+      };
+      try { rec.start(); } catch { rec = null; }
+    });
+  }
+
+  // ----- backend status dot (both the rail and the mobile top bar) -----
+  const dots = [$('status'), $('status2')];
+  const setStatus = (cls, text) => dots.forEach(d => { d.className = 'status ' + cls; d.querySelector('span').textContent = text; d.title = text; });
   fetch('/health').then(r => r.json()).then(h => {
     const ok = h.mongo && h.gemini_key;
-    status.className = 'status ' + (ok ? 'ok' : 'bad');
-    status.querySelector('span').textContent = ok ? 'Archive online' : (!h.mongo ? 'Archive (MongoDB) offline' : 'Gemini key missing');
-  }).catch(() => { status.className = 'status bad'; status.querySelector('span').textContent = 'Backend unreachable'; });
+    setStatus(ok ? 'ok' : 'bad', ok ? 'Archive online' : (!h.mongo ? 'Archive (MongoDB) offline' : 'Gemini key missing'));
+  }).catch(() => setStatus('bad', 'Backend unreachable'));
 })();
 </script>
 </body>

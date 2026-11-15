@@ -33,10 +33,17 @@ class ChatIn(BaseModel):
     phone: str | None = None
 
 
+class SourceDetail(BaseModel):
+    url: str
+    title: str = ""
+    score: float | None = None
+
+
 class ChatOut(BaseModel):
     session_id: str
     reply: str
     sources: list[str]
+    source_details: list[SourceDetail] = []
 
 
 def _now() -> datetime:
@@ -97,6 +104,11 @@ def run_chat(session_id: str, message: str, channel: str, phone: str | None, che
     hits = rag.retrieve(query)
     reply = llm.answer(message, hits, history)
     sources = list(dict.fromkeys(h["url"] for h in hits))
+    best: dict[str, dict] = {}
+    for h in hits:  # one card per page, keeping its best-scoring chunk
+        if h["url"] not in best or h["score"] > best[h["url"]]["score"]:
+            best[h["url"]] = h
+    details = [SourceDetail(url=u, title=best[u].get("title", ""), score=best[u].get("score")) for u in sources]
     user_row = {"_id": uuid.uuid4().hex, "session_id": session_id, "role": "user", "text": message, "created_at": _now()}
     if chert_message_id:
         user_row["chert_message_id"] = chert_message_id
@@ -106,7 +118,7 @@ def run_chat(session_id: str, message: str, channel: str, phone: str | None, che
             {"_id": uuid.uuid4().hex, "session_id": session_id, "role": "assistant", "text": reply, "sources": sources, "created_at": _now()},
         ]
     )
-    return ChatOut(session_id=session_id, reply=reply, sources=sources)
+    return ChatOut(session_id=session_id, reply=reply, sources=sources, source_details=details)
 
 
 @app.post("/chat", response_model=ChatOut)
