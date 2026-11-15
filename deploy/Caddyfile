@@ -1,0 +1,5 @@
+# HTTPS is automatic: Caddy gets and renews the certificate for these names.
+blaze.rodeo, www.blaze.rodeo {
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+}
