@@ -17,7 +17,8 @@ MONGODB_DB = os.getenv("MONGODB_DB", "blaze")
 TEXT_MODEL = os.getenv("GEMINI_TEXT_MODEL", "gemini-3.5-flash")
 # Tried in order when the primary returns 404/429/503 (model retired or busy).
 TEXT_MODEL_FALLBACKS = [m for m in os.getenv("GEMINI_TEXT_FALLBACKS", "gemini-3.8-flash,gemini-3.7-flash,gemini-2.5-flash").split(",") if m]
-EMBED_MODEL = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "BAAI/bge-base-en-v1.5")  # local sentence-transformers model
+EMBED_QUERY_PREFIX = os.getenv("EMBED_QUERY_PREFIX", "Represent this sentence for searching relevant passages: ")
 EMBED_DIM = int(os.getenv("EMBED_DIM", "768"))
 RETRIEVE_K = int(os.getenv("RETRIEVE_K", "5"))
 

@@ -1,14 +1,14 @@
-"""Gemini embeddings at a fixed dimension. One client for the whole process."""
+"""Embeddings via a local open-source sentence-transformers model (default BAAI/bge-base-en-v1.5, 768-dim).
+
+Also hosts the shared Gemini client used by llm.py for text generation.
+"""
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 
-import logging
-import re
-import time
-
 from google import genai
-from google.genai import errors, types
+from google.genai import types
 
 from . import config
 
@@ -29,31 +29,27 @@ def gemini() -> genai.Client:
     )
 
 
-def _embed(texts: list[str], task_type: str) -> list[list[float]]:
-    out: list[list[float]] = []
-    for i in range(0, len(texts), 100):  # API batch limit
-        for attempt in range(4):
-            try:
-                res = gemini().models.embed_content(
-                    model=config.EMBED_MODEL,
-                    contents=texts[i : i + 100],
-                    config=types.EmbedContentConfig(task_type=task_type, output_dimensionality=config.EMBED_DIM),
-                )
-                break
-            except errors.APIError as exc:
-                if exc.code != 429 or attempt == 3:
-                    raise
-                m = re.search(r"retry in ([\d.]+)s", str(exc))
-                wait = min(float(m.group(1)) + 1 if m else 20 * (attempt + 1), 90)
-                log.warning("embedding rate limited; waiting %.0fs", wait)
-                time.sleep(wait)
-        out.extend(e.values for e in res.embeddings)
-    return out
+@lru_cache(maxsize=1)
+def _model():
+    from sentence_transformers import SentenceTransformer  # heavy import, keep it lazy
+
+    log.info("loading embedding model %s", config.EMBED_MODEL)
+    m = SentenceTransformer(config.EMBED_MODEL)
+    dim = m.get_embedding_dimension()
+    if dim != config.EMBED_DIM:
+        raise RuntimeError(f"{config.EMBED_MODEL} outputs {dim} dims but EMBED_DIM={config.EMBED_DIM}; fix .env and rebuild the index")
+    return m
+
+
+def _embed(texts: list[str]) -> list[list[float]]:
+    vecs = _model().encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
+    return [v.tolist() for v in vecs]
 
 
 def embed_documents(texts: list[str]) -> list[list[float]]:
-    return _embed(texts, "RETRIEVAL_DOCUMENT")
+    return _embed(texts)
 
 
 def embed_query(text: str) -> list[float]:
-    return _embed([text], "RETRIEVAL_QUERY")[0]
+    # BGE models want this instruction on the query side only (not on documents).
+    return _embed([config.EMBED_QUERY_PREFIX + text])[0]

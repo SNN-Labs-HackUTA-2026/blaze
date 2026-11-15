@@ -1,6 +1,6 @@
 """Seed URLs -> WebBaseLoader -> split -> embed -> chunks collection.
 
-Run: uv run python -m api.ingest [--urls data/seed_urls.txt] [--file data/some-page.md --url https://...]
+Run: uv run python -m api.ingest [--urls data/seed_urls.txt] [--resume] [--file data/some-page.md --url https://...]
 Reruns replace a URL's chunks, so editing the seed list and rerunning is safe.
 """
 from __future__ import annotations
@@ -54,7 +54,12 @@ def store(url: str, title: str, text: str) -> int:
     return len(rows)
 
 
-def ingest_urls(urls: list[str]) -> None:
+def ingest_urls(urls: list[str], resume: bool = False) -> None:
+    if resume:
+        done = set(db.chunks().distinct("url"))
+        skipped = [u for u in urls if u in done]
+        urls = [u for u in urls if u not in done]
+        log.info("resume: skipping %d urls already stored, %d to go", len(skipped), len(urls))
     total = 0
     for url in urls:
         try:
@@ -74,6 +79,7 @@ def main() -> None:
     ap.add_argument("--file", type=Path, help="ingest a local text/markdown file instead (pasted page)")
     ap.add_argument("--url", help="the URL to attribute --file to")
     ap.add_argument("--title", help="title for --file")
+    ap.add_argument("--resume", action="store_true", help="skip URLs that already have chunks stored")
     args = ap.parse_args()
 
     db.ensure_indexes()
@@ -83,7 +89,7 @@ def main() -> None:
         n = store(args.url, args.title or args.file.stem, clean(args.file.read_text()))
         log.info("%s: %d chunks", args.url, n)
         return
-    ingest_urls(read_seed(args.urls))
+    ingest_urls(read_seed(args.urls), resume=args.resume)
 
 
 if __name__ == "__main__":
